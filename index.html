@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Chess Game</title>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; background: #f0d9b5; }
+        #board { display: grid; grid-template-columns: repeat(8, 60px); grid-template-rows: repeat(8, 60px); margin: 20px auto; border: 3px solid #8b4513; }
+        .square { width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; font-size: 40px; cursor: pointer; user-select: none; }
+        .light { background: #f0d9b5; }
+        .dark { background: #b58863; }
+        .selected { background: #ffebcd !important; box-shadow: inset 0 0 10px gold; }
+        .possible { background: rgba(0,255,0,0.3) !important; }
+        .piece { transition: transform 0.2s; }
+        .piece:active { transform: scale(1.1); }
+        #status { font-size: 24px; margin: 10px; }
+    </style>
+</head>
+<body>
+    <h1>Simple Chess</h1>
+    <div id="status">White's turn</div>
+    <div id="board"></div>
+
+    <script>
+        const board = document.getElementById('board');
+        const status = document.getElementById('status');
+        let selected = null;
+        let currentPlayer = 'white'; // 'white' or 'black'
+        let gameState = [
+            ['♜','♞','♝','♛','♚','♝','♞','♜'], // black
+            ['♟','♟','♟','♟','♟','♟','♟','♟'],
+            [null,null,null,null,null,null,null,null],
+            [null,null,null,null,null,null,null,null],
+            [null,null,null,null,null,null,null,null],
+            [null,null,null,null,null,null,null,null],
+            ['♙','♙','♙','♙','♙','♙','♙','♙'], // white
+            ['♖','♘','♗','♕','♔','♗','♘','♖']
+        ];
+
+        const rows = 8, cols = 8;
+        const whitePieces = '♔♕♖♗♘♙'.split('');
+        const blackPieces = '♚♛♜♝♞♟'.split('');
+
+        function createBoard() {
+            for (let row = 0; row < rows; row++) {
+                for (let col = 0; col < cols; col++) {
+                    const square = document.createElement('div');
+                    square.className = `square ${(row + col) % 2 === 0 ? 'light' : 'dark'}`;
+                    square.dataset.row = row;
+                    square.dataset.col = col;
+                    square.addEventListener('click', handleClick);
+                    board.appendChild(square);
+                }
+            }
+            renderBoard();
+        }
+
+        function renderBoard() {
+            const squares = board.querySelectorAll('.square');
+            squares.forEach(square => {
+                square.classList.remove('selected', 'possible');
+                const row = parseInt(square.dataset.row);
+                const col = parseInt(square.dataset.col);
+                const piece = gameState[row][col];
+                square.textContent = piece || '';
+                if (piece) square.classList.add('piece');
+            });
+        }
+
+        function handleClick(e) {
+            const square = e.target;
+            const row = parseInt(square.dataset.row);
+            const col = parseInt(square.dataset.col);
+            const piece = gameState[row][col];
+
+            if (selected) {
+                // Try to move
+                if (isValidMove(selected.row, selected.col, row, col)) {
+                    gameState[row][col] = gameState[selected.row][selected.col];
+                    gameState[selected.row][selected.col] = null;
+                    currentPlayer = currentPlayer === 'white' ? 'black' : 'white';
+                    status.textContent = `${currentPlayer.charAt(0).toUpperCase() + currentPlayer.slice(1)}'s turn`;
+                }
+                selected = null;
+                renderBoard();
+            } else if (piece && isPlayerPiece(piece, currentPlayer)) {
+                selected = { row, col };
+                square.classList.add('selected');
+                // Highlight possible moves (basic pawn example)
+                showPossibleMoves(row, col);
+            }
+        }
+
+        function isPlayerPiece(piece, player) {
+            return (player === 'white' && whitePieces.includes(piece)) ||
+                   (player === 'black' && blackPieces.includes(piece));
+        }
+
+        function isValidMove(fromRow, fromCol, toRow, toCol) {
+            // Basic validation: same player? No. Empty or opponent? Yes. Simple distance check.
+            const piece = gameState[fromRow][fromCol];
+            const target = gameState[toRow][toCol];
+            if (!piece || target && isPlayerPiece(target, currentPlayer)) return false;
+            // Pawn example: forward 1
+            if (piece === '♙' && fromRow === toRow + 1 && fromCol === toCol) return true;
+            if (piece === '♟' && fromRow === toRow - 1 && fromCol === toCol) return true;
+            // Add more rules here
+            return Math.abs(fromRow - toRow) <= 1 && Math.abs(fromCol - toCol) <= 1; // King-like
+        }
+
+        function showPossibleMoves(row, col) {
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    if (isValidMove(row, col, r, c)) {
+                        board.querySelector(`[data-row="${r}"][data-col="${c}"]`).classList.add('possible');
+                    }
+                }
+            }
+        }
+
+        createBoard();
+    </script>
+</body>
+</html>
+
